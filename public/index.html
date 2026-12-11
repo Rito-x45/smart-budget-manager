@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Budget Manager (SBM)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Inicio de sesión y Registro -->
+  <section id="login-view" class="login-container">
+    <div class="login-card">
+      <div class="logo-area">
+        <div class="logo-icon">SBM</div>
+        <h1>Smart Budget Manager</h1>
+        <p class="subtitle">Plataforma multiusuario de gestión financiera y control presupuestario.</p>
+      </div>
+
+      <!-- Mensajes de estado para login / registro -->
+      <div id="auth-mensaje" class="auth-message hidden" role="alert"></div>
+
+      <!-- Formulario: Iniciar sesión -->
+      <form id="login-form">
+        <div class="input-group">
+          <label for="correo">Correo Electrónico</label>
+          <input type="email" id="correo" placeholder="usuario@correo.com" required>
+        </div>
+        <div class="input-group">
+          <label for="contrasena">Contraseña</label>
+          <input type="password" id="contrasena" placeholder="********" required>
+        </div>
+        <button type="submit" class="btn-primary full-width">Iniciar sesión</button>
+
+        <p class="auth-switch">
+          ¿No tienes cuenta?
+          <button type="button" id="btn-ir-registro" class="link-btn">Crear cuenta</button>
+        </p>
+      </form>
+
+      <!-- Formulario: Crear cuenta / Registro -->
+      <form id="register-form" class="hidden">
+        <div class="input-group">
+          <label for="reg-nombre">Nombre Completo</label>
+          <input type="text" id="reg-nombre" placeholder="Ej. Ana López" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-correo">Correo Electrónico</label>
+          <input type="email" id="reg-correo" placeholder="usuario@correo.com" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-contrasena">Contraseña</label>
+          <input type="password" id="reg-contrasena" minlength="6" placeholder="Mínimo 6 caracteres" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-confirmar">Confirmar Contraseña</label>
+          <input type="password" id="reg-confirmar" minlength="6" placeholder="Repite tu contraseña" required>
+        </div>
+        <button type="submit" class="btn-primary full-width">Registrarme</button>
+
+        <p class="auth-switch">
+          ¿Ya tienes cuenta?
+          <button type="button" id="btn-ir-login" class="link-btn">Iniciar sesión</button>
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Sistema principal -->
+  <div id="app-view" class="app-layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>SBM</h2>
+        <span id="usuario-activo"></span>
+      </div>
+      <nav class="nav-menu">
+        <a href="#sec-catalogos" class="nav-link">1. Categorías y Almacenes</a>
+        <a href="#sec-transacciones" class="nav-link">2. Transacciones y Transferencias</a>
+        <a href="#sec-egresos" class="nav-link">3. Egresos por Mes</a>
+        <a href="#sec-ingresos" class="nav-link">4. Ingresos por Mes</a>
+        <a href="#sec-presupuestos" class="nav-link">5. Presupuestos y Alertas</a>
+        <a href="#sec-analisis" class="nav-link">6. Gráficas y Saldos</a>
+      </nav>
+      <button id="btn-cerrar-sesion" class="btn-logout">Cerrar sesión</button>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- Sección 1: Catálogos (ALMACEN y CATEGORIA) -->
+      <section id="sec-catalogos" class="card">
+        <h2>Categorías y Almacenes</h2>
+        <p class="hint">Los identificadores (ID) se generan automáticamente en la base de datos con IDENTITY.</p>
+
+        <div class="two-cols">
+          <div>
+            <h3>Nueva Categoría</h3>
+            <form id="form-categoria" class="stack-form">
+              <label for="cat-nombre">Nombre de categoría</label>
+              <input type="text" id="cat-nombre" placeholder="Ej. Egr. Transporte" required>
+
+              <label for="cat-tipo">Tipo de movimiento</label>
+              <select id="cat-tipo">
+                <option value="1">Ingreso (+1)</option>
+                <option value="2">Egreso (-1)</option>
+              </select>
+
+              <label for="cat-ajuste">¿Es ajuste? (S/N)</label>
+              <select id="cat-ajuste">
+                <option value="N">N - No</option>
+                <option value="S">S - Sí</option>
+              </select>
+
+              <label for="cat-descripcion">Descripción</label>
+              <input type="text" id="cat-descripcion" placeholder="Opcional">
+
+              <button type="submit" class="btn-primary">Guardar categoría</button>
+            </form>
+          </div>
+
+          <div>
+            <h3>Nuevo Almacén</h3>
+            <form id="form-almacen" class="stack-form">
+              <label for="alm-nombre">Nombre del almacén</label>
+              <input type="text" id="alm-nombre" placeholder="Ej. BBVA, Caja fuerte" required>
+
+              <label for="alm-saldo">Saldo inicial</label>
+              <input type="number" id="alm-saldo" step="0.01" value="0.00" required>
+
+              <label for="alm-tipo">Tipo de almacén</label>
+              <select id="alm-tipo" required>
+                <option value="1">Cuenta Débito / Bancaria</option>
+                <option value="2">Efectivo / Caja fuerte</option>
+                <option value="3">Fondo de Ahorro / Inversión</option>
+              </select>
+
+              <label for="alm-institucion">Institución financiera</label>
+              <select id="alm-institucion">
+                <option value="">No tiene / Sin institución (Efectivo)</option>
+
+                <optgroup label="Bancos Principales en México">
+                  <option value="1">BBVA</option>
+                  <option value="3">Banamex (Citibanamex)</option>
+                  <option value="4">Banorte</option>
+                  <option value="5">Santander</option>
+                  <option value="6">HSBC</option>
+                  <option value="7">Scotiabank</option>
+                  <option value="8">Banco Azteca</option>
+                  <option value="9">BanCoppel</option>
+                  <option value="10">Inbursa</option>
+                  <option value="11">BanBajío</option>
+                  <option value="12">Banregio</option>
+                  <option value="14">Afirme</option>
+                  <option value="15">Banca Mifel</option>
+                  <option value="16">Banco Multiva</option>
+                  <option value="17">Banco del Bienestar</option>
+                  <option value="18">Banjercito</option>
+                  <option value="41">Compartamos Banco</option>
+                  <option value="42">American Express</option>
+                </optgroup>
+
+                <optgroup label="SOFIPOs, Neobancos y Fintechs">
+                  <option value="2">Nu México</option>
+                  <option value="22">DiDi Finanzas / DiDi Cuenta</option>
+                  <option value="23">Mercado Pago</option>
+                  <option value="24">Stori</option>
+                  <option value="25">Klar</option>
+                  <option value="26">Ualá</option>
+                  <option value="13">Hey Banco</option>
+                  <option value="19">Openbank</option>
+                  <option value="20">Bineo</option>
+                  <option value="21">Now Bank (Invex)</option>
+                  <option value="27">Finsus</option>
+                  <option value="28">Kubo Financiero</option>
+                  <option value="29">Supertasas</option>
+                  <option value="30">Covalto</option>
+                  <option value="31">Spin by OXXO</option>
+                  <option value="32">Plata Card</option>
+                  <option value="33">RappiCard / RappiCuenta</option>
+                  <option value="34">Albo</option>
+                  <option value="35">Fondeadora</option>
+                  <option value="36">Cuenca</option>
+                  <option value="37">Broxel</option>
+                  <option value="38">Bnext</option>
+                </optgroup>
+
+                <optgroup label="Cajas Populares, Inversión y Otros">
+                  <option value="39">Caja Popular Mexicana</option>
+                  <option value="40">Libertad Servicios Financieros</option>
+                  <option value="43">Cetesdirecto (NAFIN)</option>
+                  <option value="44">GBM+</option>
+                  <option value="45">Actinver / Bursanet</option>
+                  <option value="46">Bitso</option>
+                  <option value="47">PayPal</option>
+                  <option value="48">Otra institución</option>
+                </optgroup>
+              </select>
+
+              <button type="submit" class="btn-primary">Guardar almacén</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 2: Registro de Transacciones y Transferencias -->
+      <section id="sec-transacciones" class="card">
+        <h2>Registrar Transacción</h2>
+        <form id="form-transaccion" class="inline-form">
+          <div class="form-group">
+            <label for="trn-fecha">Fecha</label>
+            <input type="date" id="trn-fecha" required>
+          </div>
+          <div class="form-group">
+            <label for="trn-categoria">Categoría</label>
+            <select id="trn-categoria" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trn-detalle">Descripción / Concepto</label>
+            <input type="text" id="trn-detalle" placeholder="Ej. Compra 3B, Spotify" required>
+          </div>
+          <div class="form-group">
+            <label for="trn-almacen">Almacén</label>
+            <select id="trn-almacen" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trn-monto">Monto ($)</label>
+            <input type="number" id="trn-monto" step="0.01" min="0.01" placeholder="0.00" required>
+          </div>
+          <button type="submit" class="btn-primary">Registrar</button>
+        </form>
+
+        <h3 class="sub-heading">Transferencia entre Almacenes</h3>
+        <form id="form-transferencia" class="inline-form">
+          <div class="form-group">
+            <label for="trf-fecha">Fecha</label>
+            <input type="date" id="trf-fecha" required>
+          </div>
+          <div class="form-group">
+            <label for="trf-origen">Almacén origen</label>
+            <select id="trf-origen" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trf-destino">Almacén destino</label>
+            <select id="trf-destino" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trf-monto">Monto ($)</label>
+            <input type="number" id="trf-monto" step="0.01" min="0.01" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="trf-detalle">Concepto</label>
+            <input type="text" id="trf-detalle" placeholder="Ej. Retiro a caja fuerte">
+          </div>
+          <button type="submit" class="btn-secondary">Transferir</button>
+        </form>
+      </section>
+
+      <!-- Sección 3: Egresos por Mes -->
+      <section id="sec-egresos" class="card">
+        <h2>Egresos por Categoría y Periodo Mensual</h2>
+        <div class="table-wrap"></div>
+      </section>
+
+      <!-- Sección 4: Ingresos por Mes -->
+      <section id="sec-ingresos" class="card">
+        <h2>Ingresos por Categoría y Periodo Mensual</h2>
+        <div class="table-wrap"></div>
+      </section>
+
+      <!-- Sección 5: Presupuestos y Alertas -->
+      <section id="sec-presupuestos" class="card">
+        <h2>Presupuesto Mensual y Umbrales de Alerta</h2>
+        <form id="form-presupuesto" class="inline-form">
+          <div class="form-group">
+            <label for="pre-anio">Año</label>
+            <input type="number" id="pre-anio" value="2026" min="2020" max="2100" required>
+          </div>
+          <div class="form-group">
+            <label for="pre-mes">Mes (1-12)</label>
+            <input type="number" id="pre-mes" value="12" min="1" max="12" required>
+          </div>
+          <div class="form-group">
+            <label for="pre-tope">Tope proyectado ($)</label>
+            <input type="number" id="pre-tope" step="0.01" min="0.01" placeholder="8000.00" required>
+          </div>
+          <div class="form-group">
+            <label for="pre-preventiva">Alerta preventiva (%)</label>
+            <input type="number" id="pre-preventiva" value="70" min="1" max="99" required>
+          </div>
+          <div class="form-group">
+            <label for="pre-critica">Alerta crítica (%)</label>
+            <input type="number" id="pre-critica" value="90" min="2" max="100" required>
+          </div>
+          <button type="submit" class="btn-primary">Guardar presupuesto</button>
+        </form>
+
+        <h3 class="sub-heading">Asignar Tope por Categoría</h3>
+        <form id="form-presupuesto-categoria" class="inline-form">
+          <div class="form-group">
+            <label for="pca-categoria">Categoría de egreso</label>
+            <select id="pca-categoria" required></select>
+          </div>
+          <div class="form-group">
+            <label for="pca-monto">Monto asignado ($)</label>
+            <input type="number" id="pca-monto" step="0.01" min="0.01" placeholder="1500.00" required>
+          </div>
+          <button type="submit" class="btn-secondary">Asignar límite</button>
+        </form>
+
+        <div id="estado-presupuesto" class="budget-status"></div>
+      </section>
+
+      <!-- Sección 6: Gráficas y Saldos -->
+      <section id="sec-analisis" class="card">
+        <div class="section-top">
+          <h2>Tablero de Saldos y Análisis Visual</h2>
+          <div class="period-box">
+            <label for="filtro-mes">Periodo:</label>
+            <input type="month" id="filtro-mes" value="2026-12">
+          </div>
+        </div>
+
+        <div class="wallets-row"></div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Ingresos en el Periodo</h3>
+            <canvas id="grafica-ingresos"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Porcentaje Ahorrado vs Gastado</h3>
+            <canvas id="grafica-ahorro"></canvas>
+          </div>
+          <div class="chart-card chart-wide">
+            <h3>Clasificación de Egresos en el Periodo</h3>
+            <canvas id="grafica-egresos"></canvas>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">Indicadores del Periodo (Promedio Histórico y Variación)</h3>
+        <div id="tabla-indicadores" class="table-wrap"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
